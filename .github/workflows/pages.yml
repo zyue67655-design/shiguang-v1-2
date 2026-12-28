@@ -1,0 +1,50 @@
+name: Publish Shiguang V1.2
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Collect the illustrations, document and local dictation files
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: zyue67655-design/shiguang-test
+          ref: e6727b339887b224b88540914eec4c25a957db3f
+          persist-credentials: false
+          path: media
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /assets/*.jpeg
+            /assets/*.webp
+            /assets/*.pdf
+            /voice-zh-*.bin
+            /notices.txt
+      - name: Assemble the standalone site
+        run: |
+          mkdir -p public/assets
+          cp index.html media/notices.txt media/voice-zh-{1,2,3,4}.bin public/
+          cp media/assets/*.{jpeg,webp,pdf} public/assets/
+          test "$(find public -type f | wc -l)" -eq 54
+          touch public/.nojekyll
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: public
+      - name: Deploy V1.2
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1
